@@ -7,7 +7,7 @@
 /* ================== 設定區（改這裡就好） ================== */
 const COMPANY = "青禾食品";
 const BOARD = "qinghe-board-r4x9";   // 看板代號：英文名稱-4碼隨機，靠它分開每個人的資料
-const APP_VERSION = "2";             // 版本號：改了之後，開著的手機會自動換新版
+const APP_VERSION = "3";            // 版本號：改了之後，開著的手機會自動換新版
 const METRICS = [
   { id: "m1", name: "今日出貨達成率", unit: "%", target: 100, red: 90, higherIsBetter: true },
   { id: "m2", name: "準時出貨率",     unit: "%", target: 95,  red: 90, higherIsBetter: true },
@@ -67,7 +67,7 @@ const METRICS = [
     background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px;
     box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 10px solid var(--line);
   }
-  .card.red { border-left-color: var(--red); }
+  .card.red { border-left-color: var(--red); background: #fde8e8; }
   .card.yellow { border-left-color: var(--yellow); }
   .card.green { border-left-color: var(--green); }
   .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -433,7 +433,7 @@ const METRICS = [
     var today = ymd(new Date());
     var days = [];
     for (var i = 13; i >= 0; i--) days.push(ymd(daysAgo(i)));
-    var reds = 0, html = "";
+    var reds = 0, html = "", redHtml = "";  // 紅燈卡片排最上面
     METRICS.forEach(function (m, idx) {
       var values = days.map(function (d) {
         var r = lastReading(m.id, d);
@@ -450,7 +450,7 @@ const METRICS = [
       var good = m.higherIsBetter ? diff >= 0 : diff <= 0;
       var deltaTxt = diff === 0 ? "比昨天 持平" : "比昨天 " + (diff > 0 ? "▲ " : "▼ ") + fmt(Math.abs(diff)) + m.unit;
       var redTxt = m.higherIsBetter ? "低於 " + fmt(m.red) + m.unit + " 紅燈" : "高於 " + fmt(m.red) + m.unit + " 紅燈";
-      html += '<div class="card ' + light + '">' +
+      var cardHtml = '<div class="card ' + light + '">' +
         '<div class="top"><div class="name">' + esc(m.name) + '</div>' +
         '<div class="lamp ' + light + '"><i></i>' + LIGHT_NAME[light] + '</div></div>' +
         '<div class="big">' + fmt(v) + '<small>' + esc(m.unit) + '</small></div>' +
@@ -460,8 +460,9 @@ const METRICS = [
         sparkSvg(m, values, light) +
         '<div class="legend"><span><b style="border-color:#1f9d55"></b>目標線</span><span><b style="border-color:#d62828"></b>紅燈線</span><span>最近 14 天</span></div>' +
         '</div>';
+      if (light === "red") redHtml += cardHtml; else html += cardHtml;
     });
-    $("cards").innerHTML = html;
+    $("cards").innerHTML = redHtml + html;
     var sum = $("summary");
     var pend = S.issues.filter(function (it) { return it.status !== "已裁示"; }).length;
     var tail = "，" + pend + " 件待你裁示";
